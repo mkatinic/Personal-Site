@@ -1,28 +1,892 @@
+:root {
+  --bg: #080b10;
+  --surface: rgba(20, 27, 38, 0.66);
+  --surface-solid: #121821;
+  --border: rgba(148, 170, 198, 0.14);
+  --border-strong: rgba(148, 170, 198, 0.28);
+  --text: #eef2f6;
+  --body: #c5cfd9;
+  --muted: #93a1b0;
+  --accent: #f5c451; /* amber */
+  --accent-2: #4cb8ff; /* electric blue */
+  --accent-ink: #1a1405;
+  --warm-gradient: linear-gradient(100deg, #fff1bf 0%, #f5c451 50%, #e3a11f 100%);
+  --radius: 16px;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Space Grotesk', var(--font-body);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html {
-  font-size: 62.5%;
+  color-scheme: dark;
+  background: var(--bg); /* keeps the iOS rubber-band overscroll dark */
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(80px + env(safe-area-inset-top));
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   margin: 0;
-  font: 300 11px/1.4 'Helvetica Neue', 'sans-serif';
-  color: #444;
-  background: linear-gradient(to right, black 5%, #011724 30%);
-  background-color: #011724;
-  display: block;
+  /* No background here: it would paint over the fixed .backdrop layer. */
+  color: var(--text);
+  font: 400 16px/1.65 var(--font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
 
-@keyframes gradient {
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.wrap {
+  /* Side gutters grow to clear the notch when an iPhone is in landscape. */
+  width: min(1080px, 100% - 40px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  margin-inline: auto;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.gradient-text {
+  background: var(--warm-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+/* Background: a faint grid plus slow-drifting amber and blue glows. */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bg);
+}
+
+.backdrop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(148, 170, 198, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 170, 198, 0.06) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 25%, transparent 78%);
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 25%, transparent 78%);
+}
+
+.backdrop::after {
+  content: '';
+  position: absolute;
+  inset: -25%;
+  background:
+    radial-gradient(34% 30% at 76% 22%, rgba(245, 196, 81, 0.17), transparent 70%),
+    radial-gradient(32% 32% at 18% 42%, rgba(76, 184, 255, 0.15), transparent 70%),
+    radial-gradient(36% 34% at 68% 82%, rgba(76, 184, 255, 0.09), transparent 70%);
+  animation: drift 26s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes drift {
+  from {
+    transform: translate3d(-3%, -2%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(4%, 3%, 0) scale(1.12);
+  }
+}
+
+/* Scroll-in motion */
+
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.reveal.in {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Header */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding-top: env(safe-area-inset-top);
+  background: rgba(8, 11, 16, 0.72);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border-bottom: 1px solid var(--border);
+}
+
+/* Thin line under the header that fills as you scroll down the page. */
+
+.scroll-progress {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 2px;
+  background: var(--warm-gradient);
+  transform: scaleX(var(--progress, 0));
+  transform-origin: left;
+  will-change: transform;
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+}
+
+.brand {
+  font: 700 21px var(--font-display);
+  letter-spacing: 0.02em;
+  background: var(--warm-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.site-header nav {
+  display: flex;
+  gap: 4px;
+}
+
+.site-header nav a {
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  transition: color 0.15s, background 0.15s;
+}
+
+.site-header nav a.active {
+  color: var(--accent);
+  background: rgba(245, 196, 81, 0.1);
+}
+
+.site-header nav a:hover {
+  color: var(--text);
+  background: rgba(148, 170, 198, 0.1);
+}
+
+/* Hero */
+
+.hero {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 64px;
+  padding-block: 104px 64px;
+}
+
+.hero-text > * {
+  animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.hero-text > :nth-child(2) {
+  animation-delay: 0.08s;
+}
+.hero-text > :nth-child(3) {
+  animation-delay: 0.16s;
+}
+.hero-text > :nth-child(4) {
+  animation-delay: 0.24s;
+}
+.hero-text > :nth-child(5) {
+  animation-delay: 0.32s;
+}
+.hero-text > :nth-child(6) {
+  animation-delay: 0.4s;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding: 6px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: rgba(148, 170, 198, 0.06);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-2);
+  box-shadow: 0 0 10px var(--accent-2);
+}
+
+.hero h1 {
+  font: 700 clamp(52px, 9.5vw, 108px) / 0.98 var(--font-display);
+  letter-spacing: -0.035em;
+}
+
+.hero h1 .gradient-text {
+  /* Room for the descender-free clip so the gradient isn't cut off. */
+  padding-right: 0.04em;
+}
+
+.roles {
+  margin-top: 28px;
+  display: grid;
+  gap: 10px;
+}
+
+.roles li {
+  position: relative;
+  padding-left: 22px;
+  color: var(--body);
+  font-size: 17px;
+}
+
+.roles li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 12px rgba(245, 196, 81, 0.7);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 36px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 22px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: rgba(148, 170, 198, 0.06);
+  color: var(--text);
+  font: 600 15px var(--font-body);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+
+.button:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.button.primary {
+  border-color: transparent;
+  background: var(--warm-gradient);
+  color: var(--accent-ink);
+  box-shadow: 0 8px 28px -8px rgba(245, 196, 81, 0.55);
+}
+
+.button.primary:hover {
+  box-shadow: 0 12px 36px -8px rgba(245, 196, 81, 0.8);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+  transform: none;
+}
+
+.socials {
+  display: flex;
+  gap: 8px;
+  margin-top: 28px;
+}
+
+.socials a {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  color: var(--muted);
+  transition: color 0.15s, background 0.15s, transform 0.15s;
+}
+
+.socials a:hover {
+  color: var(--accent);
+  background: rgba(148, 170, 198, 0.1);
+  transform: translateY(-2px);
+}
+
+/* Portrait: photo inside a slowly rotating amber-to-blue ring, with a glow. */
+
+.portrait {
+  position: relative;
+  width: clamp(220px, 28vw, 340px);
+  aspect-ratio: 1;
+  padding: 5px;
+  border-radius: 50%;
+  /* "backwards", not "both": once it has played, the scroll fade below takes over. */
+  animation: rise 1s 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+/* Desktop only: the hero sinks and fades as you scroll past it. Phones skip
+   this, because scroll-linked movement stutters in mobile Safari. */
+
+@media (min-width: 761px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .hero-text {
+    translate: 0 calc(var(--hero, 0) * 70px);
+    opacity: calc(1 - var(--hero, 0) * 1.15);
+  }
+
+  .portrait {
+    translate: 0 calc(var(--hero, 0) * 130px);
+    scale: calc(1 - var(--hero, 0) * 0.08);
+    opacity: calc(1 - var(--hero, 0) * 1.15);
+  }
+}
+
+.portrait::before,
+.portrait::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    var(--accent),
+    #e3a11f,
+    var(--accent-2),
+    rgba(76, 184, 255, 0.15),
+    var(--accent)
+  );
+  animation: spin 14s linear infinite;
+}
+
+.portrait::after {
+  inset: -6%;
+  z-index: -1;
+  filter: blur(42px);
+  opacity: 0.55;
+}
+
+.portrait img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+  border-radius: 50%;
+  border: 5px solid var(--bg);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Sections */
+
+.section {
+  padding-block: 72px;
+}
+
+.section h2 {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 36px;
+  font: 700 clamp(30px, 4vw, 40px) var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.section h2::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border-strong), transparent);
+}
+
+.prose p + p {
+  margin-top: 16px;
+}
+
+.prose p {
+  color: var(--body);
+  max-width: 62ch;
+}
+
+.card {
+  position: relative;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.card h3 {
+  font: 600 19px var(--font-display);
+}
+
+.about-grid {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 40px;
+  align-items: start;
+}
+
+.about-grid .card h3 {
+  margin-bottom: 12px;
+  color: var(--accent-2);
+  font: 600 12px var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.card-title {
+  font-weight: 600;
+}
+
+.period {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.period.current {
+  padding: 3px 12px;
+  border: 1px solid rgba(245, 196, 81, 0.35);
+  border-radius: 999px;
+  background: rgba(245, 196, 81, 0.12);
+  color: var(--accent);
+}
+
+/* Timeline */
+
+.timeline {
+  position: relative;
+  display: grid;
+  gap: 20px;
+  max-width: 780px;
+  padding-left: 34px;
+}
+
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 12px;
+  bottom: 12px;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(var(--accent-2) 60%, transparent);
+  opacity: 0.6;
+}
+
+.timeline-item {
+  position: relative;
+}
+
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: -34px;
+  top: 30px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--border-strong);
+}
+
+.timeline-item.current::before {
+  background: var(--accent);
+  border-color: var(--accent);
+  animation: pulse 2.4s ease-out infinite;
+}
+
+@keyframes pulse {
   0% {
-    background-position: 0% 50%;
+    box-shadow: 0 0 0 0 rgba(245, 196, 81, 0.55);
   }
-
-  50% {
-    background-position: 100% 50%;
-  }
-
+  70%,
   100% {
-    background-position: 0% 50%;
+    box-shadow: 0 0 0 12px rgba(245, 196, 81, 0);
+  }
+}
+
+.timeline-item .card {
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.timeline-item .card:hover {
+  border-color: var(--border-strong);
+  transform: translateX(4px);
+}
+
+.timeline-item.current .card {
+  border-color: rgba(245, 196, 81, 0.22);
+}
+
+.timeline-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.company {
+  color: var(--accent-2);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.timeline .card > p {
+  color: var(--body);
+  max-width: 62ch;
+}
+
+.timeline .card > p + p {
+  margin-top: 12px;
+}
+
+.card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  margin: 8px 0 -10px;
+  color: var(--accent);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.card-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Contact */
+
+.contact-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 40px;
+  align-items: start;
+}
+
+.contact-list {
+  display: grid;
+  gap: 12px;
+  margin-block: 24px;
+}
+
+.contact-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--accent);
+}
+
+.contact-list a {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.contact-list a:hover {
+  color: var(--accent);
+}
+
+.contact-form {
+  display: grid;
+  gap: 16px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.contact-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.contact-form input,
+.contact-form textarea {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(8, 11, 16, 0.7);
+  color: var(--text);
+  /* 16px minimum: iOS Safari zooms the page when a smaller input is focused. */
+  font: 400 16px var(--font-body);
+  resize: vertical;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.contact-form input:focus,
+.contact-form textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(245, 196, 81, 0.18);
+  outline: none;
+}
+
+.form-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.form-status {
+  font-size: 14px;
+}
+
+.form-status.sent {
+  color: #7ad69a;
+}
+
+.form-status.error {
+  color: #ff8f8f;
+}
+
+/* Footer */
+
+.site-footer {
+  padding-block: 32px calc(32px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Small screens */
+
+@media (max-width: 760px) {
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 36px;
+    padding-block: 48px 44px;
+  }
+
+  .portrait {
+    order: -1;
+    width: 170px;
+    padding: 4px;
+  }
+
+  .portrait img {
+    border-width: 4px;
+  }
+
+  .portrait::after {
+    filter: blur(28px);
+  }
+
+  .about-grid,
+  .contact-grid,
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+
+  .section {
+    padding-block: 52px;
+  }
+
+  .section h2 {
+    margin-bottom: 28px;
+  }
+
+
+  .timeline {
+    padding-left: 26px;
+  }
+
+  .timeline-item::before {
+    left: -26px;
+  }
+
+  .timeline::before {
+    left: 5px;
+  }
+
+  .timeline-head {
+    flex-direction: column-reverse;
+    gap: 10px;
+  }
+
+  .card {
+    padding: 20px;
+  }
+
+  .site-header nav a {
+    padding: 6px 8px;
+  }
+
+  .form-foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}
+
+/* Touch screens (iOS, Android): finger-sized targets, and press feedback
+   instead of hover effects, which stick after a tap. */
+
+@media (hover: none) {
+  .site-header nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .socials a {
+    width: 44px;
+    height: 44px;
+  }
+
+  .button {
+    min-height: 44px;
+  }
+
+  .button:hover {
+    border-color: var(--border-strong);
+    transform: none;
+  }
+
+  .button.primary:hover {
+    border-color: transparent;
+    box-shadow: 0 8px 28px -8px rgba(245, 196, 81, 0.55);
+  }
+
+  .site-header nav a:hover,
+  .socials a:hover {
+    color: var(--muted);
+    background: transparent;
+    transform: none;
+  }
+
+  .site-header nav a.active:hover {
+    color: var(--accent);
+    background: rgba(245, 196, 81, 0.1);
+  }
+
+  .timeline-item .card:hover {
+    border-color: var(--border);
+    transform: none;
+  }
+
+  .timeline-item.current .card:hover {
+    border-color: rgba(245, 196, 81, 0.22);
+  }
+
+  .button:active {
+    transform: scale(0.97);
+  }
+
+  .site-header nav a:active,
+  .socials a:active {
+    color: var(--accent);
+    background: rgba(148, 170, 198, 0.1);
+  }
+}
+
+/* People who ask for less motion get a still page with everything visible. */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .scroll-progress {
+    display: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
   }
 }
